@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>손익계산서 시뮬레이터</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --white:#fff;--gray-50:#f8f9fb;--gray-100:#f1f3f7;--gray-200:#e4e8f0;--gray-300:#cdd3df;
+  --gray-400:#9aa3b5;--gray-500:#6b7591;--gray-700:#3d4560;--gray-900:#1a2038;
+  --green-50:#f0fdf4;--green-100:#dcfce7;--green-500:#22c55e;--green-600:#16a34a;--green-700:#15803d;
+  --red-50:#fff1f2;--red-100:#ffe4e6;--red-500:#ef4444;--red-600:#dc2626;
+  --amber-50:#fffbeb;--amber-100:#fef3c7;--amber-500:#f59e0b;--amber-600:#d97706;
+  --blue-50:#eff6ff;--blue-100:#dbeafe;--blue-500:#3b82f6;--blue-600:#2563eb;
+  --indigo-50:#eef2ff;--indigo-600:#4f46e5;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --shadow:0 4px 12px rgba(0,0,0,.08),0 1px 4px rgba(0,0,0,.04);
+  --shadow-lg:0 12px 32px rgba(0,0,0,.10),0 4px 12px rgba(0,0,0,.06);
+}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--gray-50);color:var(--gray-900);min-height:100vh;line-height:1.5;}
+
+/* NAV */
+.topbar{background:var(--white);border-bottom:1px solid var(--gray-200);padding:0 24px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--shadow-sm);}
+.topbar-title{font-size:15px;font-weight:700;color:var(--gray-900);}
+.topbar-right{display:flex;align-items:center;gap:10px;}
+.industry-wrap{display:flex;align-items:center;gap:6px;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:8px;padding:5px 10px;font-size:12px;color:var(--gray-700);}
+.industry-wrap select{border:none;background:transparent;font-size:12px;color:var(--gray-700);cursor:pointer;outline:none;font-family:inherit;}
+.view-toggle{display:flex;gap:2px;background:var(--gray-100);border-radius:6px;padding:2px;}
+.vt-btn{padding:4px 12px;font-size:12px;font-weight:600;border:none;border-radius:5px;cursor:pointer;color:var(--gray-500);background:transparent;transition:all .15s;font-family:inherit;}
+.vt-btn.on{background:var(--white);color:var(--gray-900);box-shadow:var(--shadow-sm);}
+
+/* LAYOUT */
+.page{max-width:1200px;margin:0 auto;padding:20px 20px;}
+.grid{display:grid;grid-template-columns:1fr 360px;gap:20px;align-items:start;}
+
+/* SECTION */
+.section{background:var(--white);border:1px solid var(--gray-200);border-radius:14px;overflow:hidden;box-shadow:var(--shadow-sm);margin-bottom:14px;}
+.section-head{padding:14px 20px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--gray-100);}
+.sec-icon{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.sec-title h2{font-size:14px;font-weight:700;color:var(--gray-900);}
+.sec-title p{font-size:11px;color:var(--gray-500);margin-top:1px;}
+.sec-total{margin-left:auto;font-size:13px;font-weight:700;}
+.section-body{padding:16px 20px;}
+
+/* CALLOUT */
+.callout{background:var(--blue-50);border-left:3px solid var(--blue-500);border-radius:0 7px 7px 0;padding:8px 12px;margin-bottom:14px;font-size:11px;color:var(--gray-700);line-height:1.7;}
+.callout strong{color:var(--blue-600);}
+.callout-amber{background:var(--amber-50);border-left-color:var(--amber-500);}
+.callout-amber strong{color:var(--amber-600);}
+
+/* SUB LABEL */
+.sub-lbl{font-size:10px;font-weight:700;color:var(--gray-400);letter-spacing:.8px;text-transform:uppercase;margin:14px 0 8px;}
+.sub-lbl:first-child{margin-top:0;}
+.divider{height:1px;background:var(--gray-100);margin:14px 0;}
+
+/* FIELDS */
+.frow{display:grid;gap:8px;margin-bottom:8px;}
+.frow.c2{grid-template-columns:1fr 1fr;}
+.frow.c3{grid-template-columns:1fr 1fr 1fr;}
+.field{display:flex;flex-direction:column;gap:4px;}
+.field>label{font-size:11px;font-weight:600;color:var(--gray-700);display:flex;align-items:center;gap:4px;}
+.hint{font-size:10px;color:var(--gray-400);}
+.tip{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:var(--gray-200);color:var(--gray-500);font-size:9px;font-weight:700;cursor:help;position:relative;flex-shrink:0;}
+.tip:hover::after{content:attr(data-tip);position:absolute;left:18px;top:-4px;z-index:200;background:var(--gray-900);color:var(--white);font-size:10px;font-weight:400;line-height:1.5;padding:5px 8px;border-radius:6px;width:max-content;max-width:200px;white-space:pre-line;box-shadow:var(--shadow);pointer-events:none;}
+.iw{position:relative;display:flex;align-items:center;}
+.iw input[type=text],.iw input[type=number]{width:100%;border:1.5px solid var(--gray-200);border-radius:6px;padding:7px 32px 7px 10px;font-size:13px;font-family:inherit;color:var(--gray-900);background:var(--white);outline:none;transition:border-color .15s,box-shadow .15s;-moz-appearance:textfield;}
+.iw input::-webkit-outer-spin-button,.iw input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.iw input:focus{border-color:var(--blue-500);box-shadow:0 0 0 3px rgba(59,130,246,.12);}
+.iw input[readonly]{background:var(--gray-50);color:var(--gray-500);}
+.iw .u{position:absolute;right:9px;font-size:11px;color:var(--gray-400);pointer-events:none;}
+
+/* DYNAMIC LIST */
+.dyn-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;}
+.drow{display:grid;grid-template-columns:1fr 130px 28px;gap:6px;align-items:center;}
+.drow .ninp{width:100%;border:1.5px solid var(--gray-200);border-radius:6px;padding:7px 10px;font-size:12px;font-family:inherit;color:var(--gray-900);background:var(--white);outline:none;transition:border-color .15s;}
+.drow .ninp:focus{border-color:var(--blue-500);}
+.del-btn{width:28px;height:28px;border-radius:6px;border:1.5px solid var(--gray-200);background:var(--white);color:var(--gray-400);font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0;}
+.del-btn:hover{border-color:var(--red-500);color:var(--red-500);background:var(--red-50);}
+.add-btn{display:flex;align-items:center;gap:6px;width:100%;padding:7px 12px;border:1.5px dashed var(--gray-300);border-radius:6px;background:transparent;color:var(--gray-400);font-size:12px;font-family:inherit;cursor:pointer;transition:all .15s;}
+.add-btn:hover{border-color:var(--blue-500);color:var(--blue-500);background:var(--blue-50);}
+
+/* RIGHT PANEL */
+.result-card{background:var(--white);border:1px solid var(--gray-200);border-radius:18px;overflow:hidden;box-shadow:var(--shadow-lg);position:sticky;top:66px;}
+.rc-head{padding:16px 20px 10px;display:flex;align-items:flex-start;justify-content:space-between;}
+.rc-head h3{font-size:13px;font-weight:700;color:var(--gray-700);}
+.status-tag{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;}
+.status-tag.good{background:var(--green-100);color:var(--green-700);}
+.status-tag.warn{background:var(--amber-100);color:var(--amber-600);}
+.status-tag.bad{background:var(--red-100);color:var(--red-600);}
+.hero{padding:6px 20px 14px;text-align:center;border-bottom:1px solid var(--gray-100);}
+.hero-label{font-size:11px;font-weight:700;color:var(--gray-400);letter-spacing:.4px;}
+.hero-val{font-size:30px;font-weight:700;letter-spacing:-1px;margin:2px 0;}
+.hero-sub{font-size:11px;color:var(--gray-500);}
+.hero-sub span{font-weight:700;}
+.gauge-wrap{padding:10px 20px 2px;}
+.gauge-track{height:5px;background:var(--gray-100);border-radius:3px;overflow:hidden;margin-bottom:3px;}
+.gauge-fill{height:100%;border-radius:3px;transition:width .5s cubic-bezier(.4,0,.2,1),background .4s;}
+.gauge-labels{display:flex;justify-content:space-between;font-size:9px;color:var(--gray-400);}
+.pl-body{padding:10px 20px;}
+.pl-sec{font-size:10px;font-weight:700;color:var(--gray-400);letter-spacing:.8px;text-transform:uppercase;margin:10px 0 5px;}
+.pl-sec:first-child{margin-top:0;}
+.pl-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0;font-size:12px;}
+.pl-lbl{color:var(--gray-500);}
+.pl-lbl.i{padding-left:10px;font-size:11px;}
+.pl-lbl.b{color:var(--gray-900);font-weight:700;font-size:13px;}
+.pl-amt{font-weight:600;}
+.pl-amt.g{color:var(--green-600);}
+.pl-amt.r{color:var(--red-500);}
+.pl-amt.a{color:var(--amber-600);}
+.pl-amt.m{color:var(--gray-400);}
+.pl-div{height:1px;background:var(--gray-100);margin:5px 0;}
+.sub-note{font-size:10px;color:var(--gray-400);padding:0 0 3px 10px;display:flex;justify-content:space-between;}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 20px 16px;}
+.kc{background:var(--gray-50);border:1px solid var(--gray-200);border-radius:9px;padding:9px 12px;}
+.kc-lbl{font-size:10px;color:var(--gray-500);margin-bottom:2px;}
+.kc-val{font-size:15px;font-weight:700;}
+
+/* RESPONSIVE */
+@media(max-width:860px){.grid{grid-template-columns:1fr;}.result-card{position:static;}.frow.c3{grid-template-columns:1fr 1fr;}}
+@media(max-width:520px){.frow.c2,.frow.c3{grid-template-columns:1fr;}.topbar{padding:0 14px;}.page{padding:14px 12px;}.topbar-title{font-size:13px;}.industry-wrap{display:none;}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="topbar-title">📊 손익계산서 시뮬레이터</span>
+  <div class="topbar-right">
+    <div class="industry-wrap">
+      🏫
+      <select id="industry-sel" onchange="applyIndustry()">
+        <option value="english">영어학원 (유치·초등)</option>
+        <option value="math">수학학원</option>
+        <option value="tutoring">교습소·개인과외</option>
+        <option value="custom">직접 입력</option>
+      </select>
+    </div>
+    <div class="view-toggle">
+      <button class="vt-btn on" onclick="setView('month',this)">월간</button>
+      <button class="vt-btn" onclick="setView('year',this)">연간</button>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+<div class="grid">
+<div class="left-col">
+
+<!-- ① 매출 -->
+<div class="section">
+  <div class="section-head">
+    <div class="sec-icon" style="background:#f0fdf4;">💰</div>
+    <div class="sec-title"><h2>매출 — 한 달에 얼마 버나요?</h2><p>수강생 수 × 수강료 = 학원의 총 수입</p></div>
+    <span class="sec-total" id="st_rev" style="color:var(--green-600)">—</span>
+  </div>
+  <div class="section-body">
+    <div class="callout">
+      💡 <strong>수강료가 매출의 대부분</strong>입니다. 방학특강·교재비 등 기타 수입은 아래에 별도 추가하세요.
+    </div>
+
+    <div class="sub-lbl">정규반 수강료</div>
+    <!-- 유치부 고정 행 -->
+    <div id="row-유치부">
+      <div class="drow" style="margin-bottom:6px;">
+        <input class="ninp" type="text" id="name_유치부" value="유치부 (주5일 풀타임)" oninput="calc()">
+        <div class="iw"><input type="number" id="cnt_유치부" value="28" oninput="syncRet('유치부');calc()"><span class="u">명</span></div>
+        <button class="del-btn" onclick="hideRow('유치부')">×</button>
+      </div>
+      <div class="frow c2" style="padding-left:12px;margin-bottom:10px;">
+        <div class="field">
+          <label>월 수강료 <span class="tip" data-tip="한 명이 매달 내는 수강료입니다">?</span></label>
+          <div class="iw"><input type="number" id="fee_유치부" value="430000" oninput="calc()"><span class="u">원</span></div>
+          <span class="hint">서울 평균 38~48만원</span>
+        </div>
+        <div class="field">
+          <label>소계 (자동)</label>
+          <div class="iw"><input type="text" id="sub_유치부" readonly value="—"><span class="u">원</span></div>
+        </div>
+      </div>
+    </div>
+    <!-- 초등부 고정 행 -->
+    <div id="row-초등부">
+      <div class="drow" style="margin-bottom:6px;">
+        <input class="ninp" type="text" id="name_초등부" value="초등부 (주3~5회)" oninput="calc()">
+        <div class="iw"><input type="number" id="cnt_초등부" value="75" oninput="syncRet('초등부');calc()"><span class="u">명</span></div>
+        <button class="del-btn" onclick="hideRow('초등부')">×</button>
+      </div>
+      <div class="frow c2" style="padding-left:12px;margin-bottom:10px;">
+        <div class="field">
+          <label>월 수강료</label>
+          <div class="iw"><input type="number" id="fee_초등부" value="340000" oninput="calc()"><span class="u">원</span></div>
+          <span class="hint">서울 평균 30~38만원</span>
+        </div>
+        <div class="field">
+          <label>소계 (자동)</label>
+          <div class="iw"><input type="text" id="sub_초등부" readonly value="—"><span class="u">원</span></div>
+        </div>
+      </div>
+    </div>
+    <!-- 동적 반 추가 -->
+    <div id="extra-course-list" class="dyn-list"></div>
+    <button class="add-btn" onclick="addCourse()">＋ 반 추가 (시간제·특별반 등)</button>
+
+    <div class="divider"></div>
+    <div class="sub-lbl">기타 수입 <span style="font-weight:400;letter-spacing:0;text-transform:none;color:var(--gray-400);">(없으면 비워두세요)</span></div>
+    <div class="dyn-list" id="rev-extra-list"></div>
+    <button class="add-btn" onclick="addExtra('rev')">＋ 기타 수입 추가 (방학특강, 교재비 수취 등)</button>
+  </div>
+</div>
+
+<!-- ② 인건비 -->
+<div class="section">
+  <div class="section-head">
+    <div class="sec-icon" style="background:#fff1f2;">👩‍🏫</div>
+    <div class="sec-title"><h2>인건비 — 선생님·직원 비용</h2><p>보통 전체 비용의 50~60% — 가장 큰 비용 항목</p></div>
+    <span class="sec-total" id="st_labor" style="color:var(--red-500)">—</span>
+  </div>
+  <div class="section-body">
+    <div class="callout">
+      💡 <strong>퇴직금</strong>: 1년 이상 근무 직원에게 매년 월급 1개월치를 지급해야 합니다 → 매달 조금씩 비용으로 쌓아두는 금액입니다.<br>
+      💡 <strong>4대보험</strong>: 직원 월급의 약 9.5%를 원장이 추가 부담합니다 (국민연금+건강보험+고용보험+산재보험).
+    </div>
+
+    <div class="sub-lbl">원장 / 부원장</div>
+    <div class="frow c2">
+      <div class="field">
+        <label>월 급여 <span class="tip" data-tip="원장 본인 인건비도 비용으로 잡아야 실제 수익이 보입니다">?</span></label>
+        <div class="iw"><input type="number" id="l_dir" value="4500000" oninput="calc()"><span class="u">원</span></div>
+      </div>
+      <div class="field">
+        <label>퇴직금 월 적립 <span class="tip" data-tip="월급 ÷ 12로 자동 계산됩니다. 직접 수정도 가능합니다">?</span></label>
+        <div class="iw"><input type="number" id="ret_dir" value="375000" oninput="calc()"><span class="u">원</span></div>
+        <span class="hint">자동: 4,500,000 ÷ 12 = 375,000원</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="sub-lbl">한국인 강사</div>
+    <div class="frow c3">
+      <div class="field">
+        <label>강사 수</label>
+        <div class="iw"><input type="number" id="l_kr_cnt" value="3" oninput="calc()"><span class="u">명</span></div>
+      </div>
+      <div class="field">
+        <label>인당 월 급여</label>
+        <div class="iw"><input type="number" id="l_kr_sal" value="3000000" oninput="calc()"><span class="u">원</span></div>
+        <span class="hint">경력 3~4년 기준</span>
+      </div>
+      <div class="field">
+        <label>4대보험 부담률 <span class="tip" data-tip="사업자가 추가 부담하는 비율. 법정 약 9.5%">?</span></label>
+        <div class="iw"><input type="number" id="l_ins" value="9.5" step="0.1" oninput="calc()"><span class="u">%</span></div>
+      </div>
+    </div>
+    <div class="frow c2" style="margin-top:4px;">
+      <div class="field">
+        <label>퇴직금 월 적립 (인당)</label>
+        <div class="iw"><input type="number" id="ret_kr" value="250000" oninput="calc()"><span class="u">원</span></div>
+        <span class="hint">월급 ÷ 12 = 250,000원</span>
+      </div>
+      <div class="field">
+        <label>강사 인건비 합계 (자동)</label>
+        <div class="iw"><input type="text" id="kr_total_disp" readonly value="—"><span class="u">원</span></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="sub-lbl">행정 · 매니저</div>
+    <div class="frow c2">
+      <div class="field">
+        <label>월 급여</label>
+        <div class="iw"><input type="number" id="l_admin" value="2400000" oninput="calc()"><span class="u">원</span></div>
+        <span class="hint">1명 기준 220~260만원</span>
+      </div>
+      <div class="field">
+        <label>퇴직금 월 적립</label>
+        <div class="iw"><input type="number" id="ret_admin" value="200000" oninput="calc()"><span class="u">원</span></div>
+        <span class="hint">월급 ÷ 12</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="sub-lbl">원어민 교사 (Native Speaker)</div>
+    <div class="callout callout-amber" style="margin-bottom:10px;">
+      ⚠️ 원어민 교사는 <strong>월급 외에도 주거비·항공권·비자 비용이 별도 발생</strong>합니다. 전부 합산해서 실제 비용을 파악하세요.
+    </div>
+    <div class="frow c3">
+      <div class="field">
+        <label>원어민 수</label>
+        <div class="iw"><input type="number" id="l_ns_cnt" value="2" oninput="calc()"><span class="u">명</span></div>
+      </div>
+      <div class="field">
+        <label>인당 월 급여</label>
+        <div class="iw"><input type="number" id="l_ns_sal" value="2900000" oninput="calc()"><span class="u">원</span></div>
+        <span class="hint">E-2비자 기준 260~320만원</span>
+      </div>
+      <div class="field">
+        <label>월세 지원금 (인당) <span class="tip" data-tip="학원이 원어민 교사 주거비를 직접 지원하는 금액. 서울 50~80만원 수준">?</span></label>
+        <div class="iw"><input type="number" id="l_ns_rent" value="650000" oninput="calc()"><span class="u">원</span></div>
+        <span class="hint">서울 기준 50~80만원</span>
+      </div>
+    </div>
+    <div class="frow c3" style="margin-top:4px;">
+      <div class="field">
+        <label>항공권 월 적립 <span class="tip" data-tip="연 1회 귀국 항공권 지원. 연 120~150만원 ÷ 12개월">?</span></label>
+        <div class="iw"><input type="number" id="l_ns_flight" value="110000" oninput="calc()"><span class="u">원</span></div>
+        <span class="hint">연 130만원 ÷ 12</span>
+      </div>
+      <div class="field">
+        <label>비자·행정비 월 적립 <span class="tip" data-tip="E-2비자 연갱신 비용 40~60만원 ÷ 12개월">?</span></label>
+        <div class="iw"><input type="number" id="l_ns_visa" value="40000" oninput="calc()"><span class="u">원</span></div>
+        <span class="hint">연 40~50만원 ÷ 12</span>
+      </div>
+      <div class="field">
+        <label>퇴직금 월 적립 (인당)</label>
+        <div class="iw"><input type="number" id="ret_ns" value="242000" oninput="calc()"><span class="u">원</span></div>
+        <span class="hint">월급 ÷ 12</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <div class="sub-lbl">기타 인건비 <span style="font-weight:400;letter-spacing:0;text-transform:none;color:var(--gray-400);">(선택)</span></div>
+    <div class="dyn-list" id="labor-extra-list"></div>
+    <button class="add-btn" onclick="addExtra('lab')">＋ 인건비 항목 추가 (보조교사, 차량기사 등)</button>
+  </div>
+</div>
+
+<!-- ③ 임차·시설 -->
+<div class="section">
+  <div class="section-head">
+    <div class="sec-icon" style="background:#fffbeb;">🏢</div>
+    <div class="sec-title"><h2>임차 · 시설비 — 공간 유지 비용</h2><p>월세·관리비·공과금 등 매달 고정으로 나가는 돈</p></div>
+    <span class="sec-total" id="st_fac" style="color:var(--red-500)">—</span>
+  </div>
+  <div class="section-body">
+    <div class="callout">
+      💡 <strong>임차료가 매출의 25%를 넘으면 수익성이 어려워집니다.</strong> 아래 결과 패널에서 임차료 비율을 확인하세요.
+    </div>
+    <div class="frow c3">
+      <div class="field">
+        <label>월 임차료 (월세) <span class="tip" data-tip="보증금은 제외. 매달 나가는 월세만 입력">?</span></label>
+        <div class="iw"><input type="number" id="f_rent" value="5500000" oninput="calc()"><span class="u">원</span></div>
+        <span class="hint">마포·은평 기준</span>
+      </div>
+      <div class="field">
+        <label>관리비</label>
+        <div class="iw"><input type="number" id="f_mgmt" value="450000" oninput="calc()"><span class="u">원</span></div>
+      </div>
+      <div class="field">
+        <label>공과금 <span class="tip" data-tip="전기·가스·수도·인터넷 합산">?</span></label>
+        <div class="iw"><input type="number" id="f_util" value="380000" oninput="calc()"><span class="u">원</span></div>
+      </div>
+    </div>
+    <div class="frow c2" style="margin-top:4px;">
+      <div class="field"><label>청소·경비</label><div class="iw"><input type="number" id="f_clean" value="150000" oninput="calc()"><span class="u">원</span></div></div>
+      <div class="field"><label>소모품·비품</label><div class="iw"><input type="number" id="f_supply" value="120000" oninput="calc()"><span class="u">원</span></div><span class="hint">프린터잉크, 문구 등</span></div>
+    </div>
+    <div class="divider"></div>
+    <div class="sub-lbl">셔틀버스 운영 <span style="font-weight:400;letter-spacing:0;text-transform:none;color:var(--gray-400);">(미운영 시 0 또는 비워두세요)</span></div>
+    <div class="frow c3">
+      <div class="field"><label>차량 리스·렌트비</label><div class="iw"><input type="number" id="f_bus" value="0" oninput="calc()"><span class="u">원</span></div></div>
+      <div class="field"><label>기사 인건비</label><div class="iw"><input type="number" id="f_driver" value="0" oninput="calc()"><span class="u">원</span></div></div>
+      <div class="field"><label>유류비·보험</label><div class="iw"><input type="number" id="f_fuel" value="0" oninput="calc()"><span class="u">원</span></div></div>
+    </div>
+    <div class="divider"></div>
+    <div class="sub-lbl">기타 시설 비용 <span style="font-weight:400;letter-spacing:0;text-transform:none;color:var(--gray-400);">(선택)</span></div>
+    <div class="dyn-list" id="fac-extra-list"></div>
+    <button class="add-btn" onclick="addExtra('fac')">＋ 시설 비용 추가</button>
+  </div>
+</div>
+
+<!-- ④ 기타 운영비 -->
+<div class="section">
+  <div class="section-head">
+    <div class="sec-icon" style="background:#eef2ff;">📋</div>
+    <div class="sec-title"><h2>기타 운영비 — 그 외 나가는 돈</h2><p>교재 원가·소프트웨어·잡비 등</p></div>
+    <span class="sec-total" id="st_ops" style="color:var(--red-500)">—</span>
+  </div>
+  <div class="section-body">
+    <div class="frow c3">
+      <div class="field">
+        <label>교재 원가 <span class="tip" data-tip="학생에게 제공하는 교재의 실제 구입 비용. 교재비 수취액과 다릅니다">?</span></label>
+        <div class="iw"><input type="number" id="o_book" value="520000" oninput="calc()"><span class="u">원</span></div>
+        <span class="hint">원어민 교재는 단가 높음</span>
+      </div>
+      <div class="field">
+        <label>학원관리 소프트웨어</label>
+        <div class="iw"><input type="number" id="o_sw" value="150000" oninput="calc()"><span class="u">원</span></div>
+        <span class="hint">아이클래스·클래스팅 등</span>
+      </div>
+      <div class="field">
+        <label>레벨테스트·행사비</label>
+        <div class="iw"><input type="number" id="o_event" value="100000" oninput="calc()"><span class="u">원</span></div>
+      </div>
+    </div>
+    <div class="frow c2" style="margin-top:4px;">
+      <div class="field"><label>통신비 (업무 전화 등)</label><div class="iw"><input type="number" id="o_tel" value="80000" oninput="calc()"><span class="u">원</span></div></div>
+      <div class="field"><label>기타 잡비</label><div class="iw"><input type="number" id="o_misc" value="100000" oninput="calc()"><span class="u">원</span></div><span class="hint">세무사 수수료, 음료 등</span></div>
+    </div>
+    <div class="divider"></div>
+    <div class="sub-lbl">추가 운영비 <span style="font-weight:400;letter-spacing:0;text-transform:none;color:var(--gray-400);">(선택)</span></div>
+    <div class="dyn-list" id="ops-extra-list"></div>
+    <button class="add-btn" onclick="addExtra('ops')">＋ 운영비 항목 추가</button>
+  </div>
+</div>
+
+</div><!-- end left-col -->
+
+<!-- RIGHT -->
+<div class="right-col">
+<div class="result-card">
+  <div class="rc-head">
+    <div><h3>📊 이번 달 손익 요약</h3><p style="font-size:10px;color:var(--gray-400);margin-top:2px;">숫자 바꾸면 즉시 반영</p></div>
+    <span id="status-wrap"></span>
+  </div>
+  <div class="hero">
+    <div class="hero-label">월 영업이익 (세전)</div>
+    <div class="hero-val" id="hero-val">—</div>
+    <div class="hero-sub">수익률 <span id="hero-margin">—</span> &nbsp;|&nbsp; 연간 <span id="hero-annual">—</span></div>
+  </div>
+  <div class="gauge-wrap">
+    <div class="gauge-track"><div class="gauge-fill" id="gauge-fill" style="width:0%"></div></div>
+    <div class="gauge-labels"><span>적자</span><span>0%</span><span>10%</span><span>20%+</span></div>
+  </div>
+  <div class="pl-body">
+    <div class="pl-sec">📥 매출</div>
+    <div class="pl-row"><span class="pl-lbl i">정규 수강료</span><span class="pl-amt g" id="pl_course">—</span></div>
+    <div class="pl-row"><span class="pl-lbl i">기타 수입</span><span class="pl-amt g" id="pl_rev_extra">—</span></div>
+    <div class="pl-row"><span class="pl-lbl b">합계</span><span class="pl-amt g" id="pl_rev">—</span></div>
+    <div class="pl-div"></div>
+    <div class="pl-sec">📤 비용</div>
+    <div class="pl-row"><span class="pl-lbl i">인건비 합계</span><span class="pl-amt r" id="pl_labor">—</span></div>
+    <div class="sub-note"><span>ㄴ 퇴직충당금</span><span id="pl_ret">—</span></div>
+    <div class="sub-note"><span>ㄴ 원어민 관련 비용</span><span id="pl_ns">—</span></div>
+    <div class="pl-row"><span class="pl-lbl i">임차·시설비</span><span class="pl-amt r" id="pl_fac">—</span></div>
+    <div class="pl-row"><span class="pl-lbl i">기타 운영비</span><span class="pl-amt r" id="pl_ops">—</span></div>
+    <div class="pl-row"><span class="pl-lbl b">합계</span><span class="pl-amt r" id="pl_cost">—</span></div>
+    <div class="pl-div"></div>
+    <div class="pl-row"><span class="pl-lbl b">영업이익</span><span class="pl-amt" id="pl_profit" style="font-size:15px;">—</span></div>
+  </div>
+  <div class="kpi-grid">
+    <div class="kc"><div class="kc-lbl">전체 수강생 수</div><div class="kc-val" id="k_total">—</div></div>
+    <div class="kc"><div class="kc-lbl">BEP 수강생 수 <span class="tip" data-tip="이 수 이상이어야 적자를 면합니다" style="vertical-align:middle;">?</span></div><div class="kc-val" id="k_bep">—</div></div>
+    <div class="kc"><div class="kc-lbl">인건비 비율 <span class="tip" data-tip="55% 이하가 건강한 수준입니다" style="vertical-align:middle;">?</span></div><div class="kc-val" id="k_labor_r">—</div></div>
+    <div class="kc"><div class="kc-lbl">임차료 비율 <span class="tip" data-tip="매출 대비 월세 비율. 25% 이하 권장" style="vertical-align:middle;">?</span></div><div class="kc-val" id="k_rent_r">—</div></div>
+    <div class="kc"><div class="kc-lbl">원어민 비용 비율</div><div class="kc-val" id="k_ns_r">—</div></div>
+    <div class="kc"><div class="kc-lbl">1인 공헌이익 <span class="tip" data-tip="수강생 1명 추가 시 늘어나는 이익" style="vertical-align:middle;">?</span></div><div class="kc-val" id="k_contrib">—</div></div>
+  </div>
+</div>
+</div>
+
+</div><!-- end grid -->
+</main>
+
+<script>
+/* ── state ── */
+const extras = {rev:[],lab:[],fac:[],ops:[]};
+const listIds = {rev:'rev-extra-list',lab:'labor-extra-list',fac:'fac-extra-list',ops:'ops-extra-list'};
+const extraCourses = [];
+let seq = 0;
+let viewMode = 'month';
+const hiddenRows = {};
+
+/* ── view toggle ── */
+function setView(m,btn){
+  viewMode=m;
+  document.querySelectorAll('.vt-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  calc();
+}
+
+/* ── hide fixed row ── */
+function hideRow(key){
+  const el=document.getElementById('row-'+key);
+  if(el){el.style.display='none';}
+  hiddenRows[key]=true;
+  calc();
+}
+
+/* ── dynamic extras ── */
+function addExtra(key,name='',val=0){
+  const id=++seq;
+  extras[key].push({id,name,val});
+  renderExtras(key);
+  calc();
+}
+function removeExtra(key,id){
+  extras[key]=extras[key].filter(x=>x.id!==id);
+  renderExtras(key);
+  calc();
+}
+function updateExtra(key,id,field,value){
+  const it=extras[key].find(x=>x.id===id);
+  if(it)it[field]=value;
+  calc();
+}
+function renderExtras(key){
+  const el=document.getElementById(listIds[key]);
+  if(!el)return;
+  el.innerHTML='';
+  extras[key].forEach(item=>{
+    const row=document.createElement('div');
+    row.className='drow';
+    row.innerHTML=`<input class="ninp" type="text" placeholder="항목명 입력" value="${escHtml(item.name)}"
+        oninput="updateExtra('${key}',${item.id},'name',this.value)">
+      <div class="iw"><input type="number" value="${item.val}" placeholder="0"
+          oninput="updateExtra('${key}',${item.id},'val',parseFloat(this.value)||0)"><span class="u">원</span></div>
+      <button class="del-btn" onclick="removeExtra('${key}',${item.id})">×</button>`;
+    el.appendChild(row);
+  });
+}
+function sumExtras(key){return extras[key].reduce((s,x)=>s+(parseFloat(x.val)||0),0);}
+
+/* ── extra courses ── */
+function addCourse(){
+  const id=++seq;
+  extraCourses.push({id,name:'',cnt:0,fee:0});
+  renderCourses();
+  calc();
+}
+function removeCourse(id){
+  const idx=extraCourses.findIndex(x=>x.id===id);
+  if(idx>-1)extraCourses.splice(idx,1);
+  renderCourses();
+  calc();
+}
+function updateCourse(id,field,value){
+  const c=extraCourses.find(x=>x.id===id);
+  if(c)c[field]=value;
+  calc();
+}
+function renderCourses(){
+  const el=document.getElementById('extra-course-list');
+  el.innerHTML='';
+  extraCourses.forEach(c=>{
+    const nameRow=document.createElement('div');
+    nameRow.className='drow';
+    nameRow.style.marginBottom='6px';
+    nameRow.innerHTML=`<input class="ninp" type="text" placeholder="반 이름 (예: 방과후반)" value="${escHtml(c.name)}"
+        oninput="updateCourse(${c.id},'name',this.value)">
+      <div class="iw"><input type="number" value="${c.cnt||''}" placeholder="수강생 수"
+          oninput="updateCourse(${c.id},'cnt',parseFloat(this.value)||0)"><span class="u">명</span></div>
+      <button class="del-btn" onclick="removeCourse(${c.id})">×</button>`;
+    const feeRow=document.createElement('div');
+    feeRow.className='frow c2';
+    feeRow.style.cssText='padding-left:12px;margin-bottom:10px;';
+    feeRow.innerHTML=`<div class="field"><label>월 수강료</label><div class="iw"><input type="number" value="${c.fee||''}" placeholder="0"
+          oninput="updateCourse(${c.id},'fee',parseFloat(this.value)||0)"><span class="u">원</span></div></div>
+      <div class="field"><label>소계 (자동)</label><div class="iw"><input type="text" id="csub_${c.id}" readonly value="—"><span class="u">원</span></div></div>`;
+    el.appendChild(nameRow);
+    el.appendChild(feeRow);
+  });
+}
+
+/* ── helpers ── */
+function gv(id){const el=document.getElementById(id);return el?parseFloat(el.value)||0:0;}
+function st(id,v){const el=document.getElementById(id);if(el)el.textContent=v;}
+function sv(id,v){const el=document.getElementById(id);if(el)el.value=v;}
+function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmt(n){
+  const a=Math.abs(n);
+  let s;
+  if(a>=100000000)s=(a/100000000).toFixed(1)+'억';
+  else if(a>=10000)s=(a/10000).toFixed(0)+'만';
+  else s=a.toLocaleString();
+  return (n<0?'-':'')+s+'원';
+}
+function fmtS(n){return(n>=0?'+':'')+fmt(n);}
+function setKpi(id,v,good){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.textContent=v;
+  if(good!==undefined)el.style.color=good?'var(--green-600)':'var(--red-500)';
+}
+
+/* ── main calc ── */
+function calc(){
+  const M=viewMode==='year'?12:1;
+
+  /* 매출 */
+  const r_k = hiddenRows['유치부']?0 : gv('cnt_유치부')*gv('fee_유치부');
+  const r_e = hiddenRows['초등부']?0 : gv('cnt_초등부')*gv('fee_초등부');
+  if(!hiddenRows['유치부'])sv('sub_유치부',r_k.toLocaleString());
+  if(!hiddenRows['초등부'])sv('sub_초등부',r_e.toLocaleString());
+
+  let r_extra_reg=0;
+  extraCourses.forEach(c=>{
+    const sub=c.cnt*c.fee;
+    r_extra_reg+=sub;
+    const el=document.getElementById(`csub_${c.id}`);
+    if(el)el.value=sub.toLocaleString();
+  });
+
+  const r_course=r_k+r_e+r_extra_reg;
+  const r_extra=sumExtras('rev');
+  const revenue=r_course+r_extra;
+
+  /* 인건비 */
+  const dir_sal=gv('l_dir'), ret_dir=gv('ret_dir');
+  const kr_cnt=gv('l_kr_cnt'), kr_sal=gv('l_kr_sal');
+  const kr_base=kr_cnt*kr_sal;
+  const kr_ins=kr_base*(gv('l_ins')/100);
+  const kr_ret=kr_cnt*gv('ret_kr');
+  const kr_total=kr_base+kr_ins+kr_ret;
+  sv('kr_total_disp',kr_total.toLocaleString());
+
+  const admin_sal=gv('l_admin'), ret_admin=gv('ret_admin');
+  const ns_cnt=gv('l_ns_cnt');
+  const ns_sal=ns_cnt*gv('l_ns_sal');
+  const ns_rent=ns_cnt*gv('l_ns_rent');
+  const ns_flight=ns_cnt*gv('l_ns_flight');
+  const ns_visa=ns_cnt*gv('l_ns_visa');
+  const ns_ret=ns_cnt*gv('ret_ns');
+  const ns_total=ns_sal+ns_rent+ns_flight+ns_visa+ns_ret;
+  const lab_extra=sumExtras('lab');
+  const ret_total=ret_dir+kr_ret+ret_admin+ns_ret;
+  const labor=dir_sal+ret_dir+kr_total+admin_sal+ret_admin+ns_total+lab_extra;
+
+  /* 시설 */
+  const fac=gv('f_rent')+gv('f_mgmt')+gv('f_util')+gv('f_clean')+gv('f_supply')
+    +gv('f_bus')+gv('f_driver')+gv('f_fuel')+sumExtras('fac');
+
+  /* 운영비 */
+  const ops=gv('o_book')+gv('o_sw')+gv('o_event')+gv('o_tel')+gv('o_misc')+sumExtras('ops');
+
+  const total_cost=labor+fac+ops;
+  const profit=revenue-total_cost;
+  const margin=revenue>0?profit/revenue*100:0;
+
+  /* KPI */
+  const total_stu=(hiddenRows['유치부']?0:gv('cnt_유치부'))+(hiddenRows['초등부']?0:gv('cnt_초등부'))
+    +extraCourses.reduce((s,c)=>s+c.cnt,0);
+  const avg_fee=total_stu>0?r_course/total_stu:0;
+  const bep=avg_fee>0?Math.ceil((labor+fac)/avg_fee):0;
+  const labor_r=revenue>0?labor/revenue*100:0;
+  const rent_r=revenue>0?gv('f_rent')/revenue*100:0;
+  const ns_r=revenue>0?ns_total/revenue*100:0;
+  const contrib=avg_fee-(ops/(total_stu||1));
+
+  /* section totals */
+  st('st_rev',fmt(revenue*M));
+  st('st_labor',fmt(labor*M));
+  st('st_fac',fmt(fac*M));
+  st('st_ops',fmt(ops*M));
+
+  /* PL */
+  st('pl_course',fmt(r_course*M));
+  st('pl_rev_extra',fmt(r_extra*M));
+  st('pl_rev',fmt(revenue*M));
+  st('pl_labor',fmt(labor*M));
+  st('pl_ret',fmt(ret_total*M));
+  st('pl_ns',fmt(ns_total*M));
+  st('pl_fac',fmt(fac*M));
+  st('pl_ops',fmt(ops*M));
+  st('pl_cost',fmt(total_cost*M));
+
+  const profitEl=document.getElementById('pl_profit');
+  if(profitEl){profitEl.textContent=fmtS(profit*M);profitEl.className='pl-amt '+(profit>=0?'g':'r');profitEl.style.fontSize='15px';}
+
+  /* hero */
+  const hv=document.getElementById('hero-val');
+  if(hv){hv.textContent=fmtS(profit);hv.style.color=profit>=0?'var(--green-600)':'var(--red-500)';}
+  const hm=document.getElementById('hero-margin');
+  if(hm){hm.textContent=margin.toFixed(1)+'%';hm.style.color=margin>=10?'var(--green-600)':margin>=0?'var(--amber-600)':'var(--red-500)';}
+  st('hero-annual',fmt(profit*12));
+
+  /* gauge */
+  const gf=document.getElementById('gauge-fill');
+  if(gf){
+    const pct=Math.max(0,Math.min(100,((margin+5)/30)*100));
+    gf.style.width=pct+'%';
+    gf.style.background=margin>=10?'var(--green-500)':margin>=0?'var(--amber-500)':'var(--red-500)';
+  }
+
+  /* status tag */
+  const sw=document.getElementById('status-wrap');
+  if(sw){
+    const cls=margin>=10?'good':margin>=0?'warn':'bad';
+    const txt=margin>=10?'✅ 흑자':margin>=0?'⚠️ 주의':'🔴 적자';
+    sw.innerHTML=`<span class="status-tag ${cls}">${txt}</span>`;
+  }
+
+  /* KPIs */
+  setKpi('k_total',total_stu+'명');
+  setKpi('k_bep',bep+'명',total_stu>=bep);
+  setKpi('k_labor_r',labor_r.toFixed(1)+'%',labor_r<=55);
+  setKpi('k_rent_r',rent_r.toFixed(1)+'%',rent_r<=25);
+  setKpi('k_ns_r',ns_r.toFixed(1)+'%',ns_r<=15);
+  setKpi('k_contrib',fmt(contrib),contrib>0);
+}
+
+/* ── industry preset ── */
+function applyIndustry(){
+  const sel=document.getElementById('industry-sel').value;
+  if(sel==='math'){
+    if(!hiddenRows['유치부'])hideRow('유치부');
+    document.getElementById('fee_초등부').value=250000;
+    document.getElementById('l_ns_cnt').value=0;
+    ['l_ns_sal','l_ns_rent','l_ns_flight','l_ns_visa','ret_ns'].forEach(id=>{document.getElementById(id).value=0;});
+  } else if(sel==='tutoring'){
+    if(!hiddenRows['유치부'])hideRow('유치부');
+    document.getElementById('cnt_초등부').value=20;
+    document.getElementById('fee_초등부').value=350000;
+    document.getElementById('l_kr_cnt').value=1;
+    document.getElementById('l_kr_sal').value=2500000;
+    document.getElementById('l_admin').value=0;
+    document.getElementById('ret_admin').value=0;
+    document.getElementById('l_ns_cnt').value=0;
+    ['l_ns_sal','l_ns_rent','l_ns_flight','l_ns_visa','ret_ns'].forEach(id=>{document.getElementById(id).value=0;});
+    document.getElementById('f_rent').value=1500000;
+  } else if(sel==='english'){
+    // restore defaults
+    location.reload();
+  }
+  calc();
+}
+
+/* ── init ── */
+extras.rev.push({id:++seq,name:'교재비 (학부모 수취분)',val:600000});
+extras.rev.push({id:++seq,name:'방학특강 수강료 (월 환산)',val:500000});
+renderExtras('rev');
+calc();
+</script>
+</body>
+</html>
